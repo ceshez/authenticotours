@@ -1,0 +1,4 @@
+interface:
+  display_name: "DRIVXIS Visual System"
+  short_description: "Preserve and extend the DRIVXIS dark football analysis UI style."
+  default_prompt: "Use the DRIVXIS visual system to refine this UI while preserving the current black/orange tactical analysis style."

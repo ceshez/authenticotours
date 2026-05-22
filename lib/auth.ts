@@ -116,10 +116,6 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        if (!user.emailVerified) {
-          throw new Error("EMAIL_NOT_VERIFIED");
-        }
-
         const passwordMatches = await comparePassword(password, user.passwordHash);
         if (!passwordMatches) {
           return null;

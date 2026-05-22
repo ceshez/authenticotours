@@ -1,6 +1,5 @@
-import { BookingStatus } from "@prisma/client";
-
-import { updateBookingStatusAction } from "@/app/admin/bookings/actions";
+import { BookingStatusForm } from "@/app/admin/bookings/booking-status-form";
+import { EmptyState } from "@/components/states/empty-state";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -44,65 +43,53 @@ export default async function AdminBookingsPage() {
       </div>
 
       <div className="rounded-xl border border-border bg-card p-3">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Customer</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Tour</TableHead>
-              <TableHead>Preferred date</TableHead>
-              <TableHead>Guests</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {bookings.map((booking) => (
-              <TableRow key={booking.id}>
-                <TableCell>
-                  {booking.user?.name ??
-                    `${booking.user?.firstName ?? ""} ${booking.user?.lastName ?? ""}`.trim() ??
-                    "Traveler"}
-                </TableCell>
-                <TableCell>{booking.user?.email ?? "No email"}</TableCell>
-                <TableCell className="font-medium">{booking.tour.title}</TableCell>
-                <TableCell>
-                  {booking.preferredDate
-                    ? booking.preferredDate.toLocaleDateString()
-                    : "Not specified"}
-                </TableCell>
-                <TableCell>{booking.guestCount}</TableCell>
-                <TableCell>{booking.phone ?? "Not provided"}</TableCell>
-                <TableCell>
-                  <form action={updateBookingStatusAction} className="flex items-center gap-2">
-                    <input type="hidden" name="bookingId" value={booking.id} />
-                    <select
-                      name="status"
-                      defaultValue={booking.status}
-                      className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                    >
-                      {Object.values(BookingStatus).map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="submit"
-                      className="rounded-md border border-border px-2 py-1 text-xs"
-                    >
-                      Save
-                    </button>
-                  </form>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline">{booking.createdAt.toLocaleDateString()}</Badge>
-                </TableCell>
+        {bookings.length ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Customer</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Tour</TableHead>
+                <TableHead>Preferred date</TableHead>
+                <TableHead>Guests</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Created</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {bookings.map((booking) => (
+                <TableRow key={booking.id}>
+                  <TableCell>
+                    {booking.user?.name ??
+                      `${booking.user?.firstName ?? ""} ${booking.user?.lastName ?? ""}`.trim() ??
+                      "Traveler"}
+                  </TableCell>
+                  <TableCell>{booking.user?.email ?? "No email"}</TableCell>
+                  <TableCell className="font-medium">{booking.tour.title}</TableCell>
+                  <TableCell>
+                    {booking.preferredDate
+                      ? booking.preferredDate.toLocaleDateString()
+                      : "Not specified"}
+                  </TableCell>
+                  <TableCell>{booking.guestCount}</TableCell>
+                  <TableCell>{booking.phone ?? "Not provided"}</TableCell>
+                  <TableCell>
+                    <BookingStatusForm bookingId={booking.id} status={booking.status} />
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{booking.createdAt.toLocaleDateString()}</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <EmptyState
+            title="No booking requests yet"
+            description="No booking requests have been received yet."
+          />
+        )}
       </div>
     </section>
   );

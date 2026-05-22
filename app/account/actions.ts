@@ -9,6 +9,7 @@ import { profileUpdateSchema } from "@/lib/validations/auth";
 export type ProfileActionState = {
   error?: string;
   success?: string;
+  fieldErrors?: Partial<Record<"firstName" | "lastName" | "phone", string>>;
 };
 
 export async function updateProfileAction(
@@ -24,22 +25,32 @@ export async function updateProfileAction(
   });
 
   if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
     return {
       error: "Please review your profile fields and try again.",
+      fieldErrors: {
+        firstName: fieldErrors.firstName?.[0],
+        lastName: fieldErrors.lastName?.[0],
+        phone: fieldErrors.phone?.[0],
+      },
     };
   }
 
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: {
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      name: `${parsed.data.firstName} ${parsed.data.lastName}`,
-      phone: parsed.data.phone,
-    },
-  });
+  try {
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: {
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        name: `${parsed.data.firstName} ${parsed.data.lastName}`,
+        phone: parsed.data.phone,
+      },
+    });
 
-  revalidatePath("/account");
+    revalidatePath("/account");
 
-  return { success: "Profile updated successfully." };
+    return { success: "Profile updated successfully." };
+  } catch {
+    return { error: "We couldn't update your profile. Please try again." };
+  }
 }

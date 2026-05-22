@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef } from "react";
+import { toast } from "sonner";
 
 import {
   submitReviewAction,
   type TourInteractionState,
 } from "@/app/tours/[slug]/actions";
-import { Button } from "@/components/ui/button";
+import { InlineActionFeedback } from "@/components/states/inline-action-feedback";
 import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 
 const initialState: TourInteractionState = {};
@@ -23,6 +24,19 @@ export function ReviewSubmissionForm({
   canSubmit: boolean;
 }) {
   const [state, formAction] = useActionState(submitReviewAction, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.success) {
+      toast.success("Your review was submitted for approval.");
+      formRef.current?.reset();
+      return;
+    }
+
+    if (state.error) {
+      toast.error("We couldn't submit your review. Please try again.");
+    }
+  }, [state]);
 
   if (!isAuthenticated) {
     return (
@@ -41,7 +55,11 @@ export function ReviewSubmissionForm({
   }
 
   return (
-    <form action={formAction} className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="space-y-3 rounded-xl border border-border bg-card p-4"
+    >
       <input type="hidden" name="tourSlug" value={tourSlug} />
       <div className="space-y-1.5">
         <Label htmlFor="rating">Rating</Label>
@@ -49,7 +67,7 @@ export function ReviewSubmissionForm({
           id="rating"
           name="rating"
           defaultValue="5"
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <option value="5">5 - Excellent</option>
           <option value="4">4 - Very good</option>
@@ -68,18 +86,18 @@ export function ReviewSubmissionForm({
           required
         />
       </div>
-      {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
-      {state.success ? <p className="text-sm text-primary">{state.success}</p> : null}
-      <SubmitButton />
+      {state.error ? <InlineActionFeedback tone="error" message={state.error} /> : null}
+      {state.success ? (
+        <InlineActionFeedback
+          tone="success"
+          message="Your review will appear publicly once it is approved by Authenticotours."
+        />
+      ) : null}
+      <SubmitButton
+        idleLabel="Submit review"
+        pendingLabel="Submitting review..."
+        className="bg-primary hover:bg-primary/90"
+      />
     </form>
-  );
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={pending}>
-      {pending ? "Submitting..." : "Submit review"}
-    </Button>
   );
 }

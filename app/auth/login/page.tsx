@@ -7,6 +7,7 @@ export default async function LoginPage({
   searchParams?: Promise<{
     callbackUrl?: string;
     verified?: string;
+    registered?: string;
     email?: string;
   }>;
 }) {
@@ -20,6 +21,7 @@ export default async function LoginPage({
             defaultEmail={params?.email}
             callbackUrl={params?.callbackUrl}
             verified={params?.verified === "1"}
+            registered={params?.registered === "1"}
           />
         </div>
       </section>

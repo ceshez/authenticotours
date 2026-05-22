@@ -64,8 +64,10 @@ export default async function AccountBookingsPage() {
           </div>
         ) : (
           <EmptyState
-            title="No upcoming bookings"
-            description="Once you submit a booking request, it will appear here."
+            title="No booking requests yet"
+            description="You don't have any booking requests yet. Explore tours to plan your next experience."
+            actionLabel="Explore tours"
+            actionHref="/tours"
           />
         )}
       </section>

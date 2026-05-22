@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { getProviders, signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
+import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,14 +21,17 @@ export function LoginForm({
   defaultEmail,
   callbackUrl,
   verified,
+  registered,
 }: {
   defaultEmail?: string;
   callbackUrl?: string;
   verified?: boolean;
+  registered?: boolean;
 }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [providerLoading, setProviderLoading] = useState<string | null>(null);
   const [oauthProviders, setOauthProviders] = useState<string[]>([]);
+  const registeredToastShown = useRef(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -53,6 +58,24 @@ export function LoginForm({
     });
   }, []);
 
+  useEffect(() => {
+    if (!registered || registeredToastShown.current) {
+      return;
+    }
+
+    const storageKey = `authenticotours:registered-toast:${defaultEmail ?? "new-account"}`;
+    if (typeof window !== "undefined" && window.sessionStorage.getItem(storageKey)) {
+      registeredToastShown.current = true;
+      return;
+    }
+
+    toast.success("Account created successfully.");
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(storageKey, "1");
+    }
+    registeredToastShown.current = true;
+  }, [defaultEmail, registered]);
+
   async function onSubmit(values: LoginFormValues) {
     setFormError(null);
     const result = await signIn("credentials", {
@@ -62,12 +85,9 @@ export function LoginForm({
     });
 
     if (result?.error) {
-      if (result.error.includes("EMAIL_NOT_VERIFIED")) {
-        setFormError("Please verify your email before signing in.");
-        return;
-      }
-
-      setFormError("Invalid email or password.");
+      const message = "Invalid email or password.";
+      setFormError(message);
+      toast.error(message);
       return;
     }
 
@@ -98,12 +118,13 @@ export function LoginForm({
           Your account is verified. You can now sign in.
         </p>
       ) : null}
+      {registered ? (
+        <p className="mt-4 rounded-md border border-[#2f7a59] bg-[#2f7a59]/10 px-3 py-2 text-sm text-[#245f46]">
+          Account created successfully. You can sign in now.
+        </p>
+      ) : null}
 
-      <form
-        className="mt-6 space-y-4"
-        onSubmit={form.handleSubmit(onSubmit)}
-        noValidate
-      >
+      <form className="mt-6 space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -118,19 +139,16 @@ export function LoginForm({
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            placeholder="••••••••"
-            autoComplete="current-password"
-            {...form.register("password")}
-          />
-          {form.formState.errors.password ? (
-            <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
-          ) : null}
-        </div>
+        <PasswordInput
+          id="password"
+          label="Password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          showAriaLabel="Show password"
+          hideAriaLabel="Hide password"
+          error={form.formState.errors.password?.message}
+          {...form.register("password")}
+        />
 
         {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
 
@@ -139,7 +157,14 @@ export function LoginForm({
           className="w-full bg-primary hover:bg-primary/90"
           disabled={form.formState.isSubmitting}
         >
-          {form.formState.isSubmitting ? "Signing in..." : "Sign in"}
+          {form.formState.isSubmitting ? (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" />
+              Signing in...
+            </span>
+          ) : (
+            "Sign in"
+          )}
         </Button>
       </form>
 
@@ -153,9 +178,7 @@ export function LoginForm({
               onClick={() => onOAuthSignIn("google")}
               disabled={providerLoading !== null}
             >
-              {providerLoading === "google" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
+              {providerLoading === "google" ? <Loader2 className="size-4 animate-spin" /> : null}
               Continue with Google
             </Button>
           ) : null}
@@ -167,9 +190,7 @@ export function LoginForm({
               onClick={() => onOAuthSignIn("facebook")}
               disabled={providerLoading !== null}
             >
-              {providerLoading === "facebook" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
+              {providerLoading === "facebook" ? <Loader2 className="size-4 animate-spin" /> : null}
               Continue with Facebook
             </Button>
           ) : null}
@@ -181,9 +202,7 @@ export function LoginForm({
               onClick={() => onOAuthSignIn("twitter")}
               disabled={providerLoading !== null}
             >
-              {providerLoading === "twitter" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
+              {providerLoading === "twitter" ? <Loader2 className="size-4 animate-spin" /> : null}
               Continue with X / Twitter
             </Button>
           ) : null}

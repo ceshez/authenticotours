@@ -1,69 +1,64 @@
 # Testing Guide
 
-## 1. Seed Development Accounts
-1. Set seed env vars (`SEED_*_EMAIL`, `SEED_*_PASSWORD`).
-2. Run:
-   - `npx prisma db seed`
-3. Confirm accounts exist for:
-   - USER
-   - OWNER
-   - DEVELOPER
-   - ADMIN
-
-## 2. Test Registration + Email Verification
+## 1. Credentials Registration
 1. Open `/auth/register`.
-2. Submit valid user data.
-3. Confirm redirect to `/auth/verify-email`.
-4. Enter received code and confirm account creation.
-5. Validate errors:
-   - invalid code
-   - expired code
-   - too many attempts
-   - email already registered
-6. Validate resend cooldown behavior.
+2. Register with first name, last name, email, password, confirm password.
+3. Confirm:
+   - account is created directly
+   - no verification-code step is required
+   - user is redirected to login success state
 
-## 3. Test Login / Logout
-1. Credentials login with verified account.
-2. Confirm session-aware navbar updates.
-3. Logout and confirm navbar returns to logged-out state.
-4. Test invalid credentials error.
-5. Test unverified credentials account error.
+## 2. Login / Logout
+1. Sign in with registered credentials.
+2. Verify session-aware navbar updates.
+3. Logout and verify navbar returns to logged-out actions.
+4. Try invalid credentials and confirm safe friendly error.
 
-## 4. Test OAuth Providers
-1. Test Google login.
-2. Test Facebook login.
-3. Test X/Twitter login.
-4. Validate profile fields persisted when available.
-5. If email missing from provider, confirm onboarding state blocks booking/review actions.
+## 3. Booking and Review Auth Requirements
+1. As logged-out user, attempt booking/review submission from a tour page and confirm auth requirement.
+2. As logged-in USER, create booking.
+3. As logged-in USER, submit review.
+4. Confirm review remains pending until moderated.
 
-## 5. Test Role Access
-1. USER:
-   - Can access `/account`
-   - Cannot access `/admin` or `/developer`
-2. OWNER:
-   - Can access `/admin`
-   - Cannot access `/developer` unless ADMIN
-3. DEVELOPER:
-   - Can access `/developer`
-   - Cannot access `/admin` unless ADMIN
-4. ADMIN:
-   - Can access both `/admin` and `/developer`
+## 4. Admin/Developer Route Protection
+1. Logged-out access to `/admin` and `/developer` should be blocked.
+2. USER role should not access admin/developer dashboards.
+3. OWNER/ADMIN should access `/admin`.
+4. DEVELOPER/ADMIN should access `/developer`.
 
-## 6. Test Booking Submission
-1. Logged-out user visits tour detail and tries booking -> redirected to auth.
-2. Logged-in verified user submits booking.
-3. Confirm booking appears in:
-   - `/account/bookings` (own bookings)
-   - `/admin/bookings` (owner/admin full list)
+## 5. Local Role Testing (Manual, Safe)
+1. Register a normal account through the UI.
+2. Run: `npx prisma studio`
+3. Open the `User` record.
+4. Temporarily change `role`:
+   - `USER` -> `OWNER`, `DEVELOPER`, or `ADMIN`
+5. Re-test protected views.
+6. Do not expose this as public app functionality.
 
-## 7. Test Review Submission and Moderation
-1. Logged-in verified user submits review.
-2. Confirm status defaults to `PENDING`.
-3. Owner/admin approves review in `/admin/reviews`.
-4. Confirm only `APPROVED` review appears publicly.
-5. Reject/hide and verify public removal behavior.
+## 6. Admin Operations
+1. As OWNER/ADMIN, open `/admin/bookings` and update booking status.
+2. As OWNER/ADMIN, open `/admin/reviews` and approve/reject/hide reviews.
+3. Confirm only approved reviews are public.
 
-## 8. Test Unauthorized Route Protection
-1. Access protected routes directly while logged out.
-2. Access admin/developer routes with insufficient role.
-3. Confirm server-side redirects or forbidden states are shown.
+## 7. Interaction Feedback Regression Checklist
+1. Registration submit button changes to `Creating account...` while pending.
+2. Registration duplicate email shows `An account with this email already exists.`.
+3. Registration unexpected failure shows `We couldn't create your account. Please try again.`.
+4. Registration success redirects to login and shows toast `Account created successfully.`.
+5. Login submit button changes to `Signing in...` while pending.
+6. Invalid login shows friendly `Invalid email or password.` feedback without revealing account existence.
+7. Logout action changes to `Signing out...` and blocks repeat clicks.
+8. Account profile update button changes to `Saving changes...` and shows success/error toast.
+9. Tour booking form button changes to `Sending request...` and blocks duplicate submit.
+10. Booking success shows toast `Your booking request has been sent.` and inline pending-status confirmation.
+11. Booking failure shows toast `We couldn't send your booking request. Please try again.` with values preserved.
+12. Review submit button changes to `Submitting review...` and blocks duplicate submit.
+13. Review success shows toast `Your review was submitted for approval.` and inline moderation confirmation text.
+14. Review failure shows toast `We couldn't submit your review. Please try again.`.
+15. Admin review approve/reject/hide buttons show pending labels and disable conflicting clicks.
+16. Admin review moderation success updates visible status and shows matching success toast.
+17. Admin review moderation failure keeps prior status and shows `We couldn't update this review. Please try again.`.
+18. Admin booking status save shows `Updating status...`, updates badge/status, and shows status-specific toast.
+19. Admin booking failure shows `We couldn't update the booking status. Please try again.`.
+20. Toasts are readable and unobtrusive on desktop and mobile layouts.
+21. Keyboard focus-visible styles are visible for buttons, links, and form fields.

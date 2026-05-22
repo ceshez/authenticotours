@@ -1,42 +1,43 @@
 # Environment Setup
 
-## Required Variables
+## Required Local Variables (Current Phase)
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public"
-
+NEXTAUTH_SECRET="replace-with-generated-stable-secret"
 NEXTAUTH_URL="http://localhost:3030"
-NEXTAUTH_SECRET="replace-with-generated-secret"
-
-AUTH_URL="http://localhost:3030"
-AUTH_SECRET="replace-with-generated-secret"
-
-AUTH_GOOGLE_ID=""
-AUTH_GOOGLE_SECRET=""
-
-AUTH_FACEBOOK_ID=""
-AUTH_FACEBOOK_SECRET=""
-
-AUTH_TWITTER_ID=""
-AUTH_TWITTER_SECRET=""
-
-RESEND_API_KEY=""
-EMAIL_FROM="Authenticotours <noreply@example.com>"
-
-SEED_USER_EMAIL=""
-SEED_USER_PASSWORD=""
-SEED_OWNER_EMAIL=""
-SEED_OWNER_PASSWORD=""
-SEED_DEVELOPER_EMAIL=""
-SEED_DEVELOPER_PASSWORD=""
-SEED_ADMIN_EMAIL=""
-SEED_ADMIN_PASSWORD=""
 ```
 
 Notes:
-- `next-auth` v4 reads `NEXTAUTH_URL` and `NEXTAUTH_SECRET`.
-- App-level helper aliases `AUTH_URL` and `AUTH_SECRET` are also supported for consistency.
+- Local app runs on port `3030`.
+- `NEXTAUTH_URL` must match the active local port (`http://localhost:3030`).
+- If `NEXTAUTH_URL` or `NEXTAUTH_SECRET` changes, clear stale auth cookies and sign in again.
 - Never commit real secrets.
+
+## PostgreSQL SSL Warning Troubleshooting
+- The warning appears when the connection URL uses legacy SSL modes such as `sslmode=require`, `sslmode=prefer`, or `sslmode=verify-ca` with newer `pg-connection-string` behavior changes.
+- To preserve the current stricter behavior when your provider supports it, use `sslmode=verify-full`.
+- When updating your real `DATABASE_URL`, replace only the SSL mode value and keep every other URL parameter exactly as-is (schema, pooling, timeouts, limits, and any provider-specific options).
+
+## Optional Future Variables (Not Required for Current Credentials Flow)
+
+```env
+# Future email verification before production
+RESEND_API_KEY=""
+EMAIL_FROM=""
+
+# Future OAuth providers
+AUTH_GOOGLE_ID=""
+AUTH_GOOGLE_SECRET=""
+AUTH_FACEBOOK_ID=""
+AUTH_FACEBOOK_SECRET=""
+AUTH_TWITTER_ID=""
+AUTH_TWITTER_SECRET=""
+```
+
+Current status:
+- Resend/email verification is disabled in active registration flow.
+- OAuth is postponed; providers are optional and only active when configured.
 
 ## Local Database Setup
 1. Create local PostgreSQL database.
@@ -45,36 +46,3 @@ Notes:
    - `npx prisma migrate dev`
    - `npx prisma generate`
    - `npx prisma db seed`
-
-## Resend Setup
-1. Create a Resend account and API key.
-2. Set `RESEND_API_KEY`.
-3. Set `EMAIL_FROM` to a verified sender/domain.
-4. In local development without a valid key, the app should fail gracefully and log verification emails for debugging.
-
-## Google OAuth Setup
-1. Create OAuth credentials in Google Cloud Console.
-2. Configure redirect URI:
-   - `http://localhost:3030/api/auth/callback/google`
-3. Set:
-   - `AUTH_GOOGLE_ID`
-   - `AUTH_GOOGLE_SECRET`
-
-## Facebook OAuth Setup
-1. Create Facebook app and OAuth credentials.
-2. Configure redirect URI:
-   - `http://localhost:3030/api/auth/callback/facebook`
-3. Set:
-   - `AUTH_FACEBOOK_ID`
-   - `AUTH_FACEBOOK_SECRET`
-
-## X/Twitter OAuth Setup
-1. Create X developer app.
-2. Configure OAuth callback URL:
-   - `http://localhost:3030/api/auth/callback/twitter`
-3. Set:
-   - `AUTH_TWITTER_ID`
-   - `AUTH_TWITTER_SECRET`
-
-Important:
-- X/Twitter may not always return email. The app supports post-login email completion + verification before bookings/reviews.

@@ -1,6 +1,8 @@
-import { moderateReviewAction } from "@/app/admin/reviews/actions";
+import { ReviewStatus } from "@prisma/client";
+
+import { ReviewModerationActions } from "@/app/admin/reviews/review-moderation-actions";
+import { EmptyState } from "@/components/states/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 
@@ -24,6 +26,10 @@ export default async function AdminReviewsPage() {
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
   });
 
+  const pendingReviewsCount = reviews.filter(
+    (review) => review.status === ReviewStatus.PENDING
+  ).length;
+
   return (
     <section className="space-y-5">
       <div>
@@ -33,57 +39,44 @@ export default async function AdminReviewsPage() {
         </p>
       </div>
 
-      <div className="grid gap-3">
-        {reviews.map((review) => (
-          <Card key={review.id} className="border border-border bg-card">
-            <CardContent className="space-y-3 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium">
-                    {review.user?.name ??
-                      `${review.user?.firstName ?? ""} ${review.user?.lastName ?? ""}`.trim() ??
-                      "Traveler"}
-                  </p>
-                  <p className="text-xs text-body-muted">{review.user?.email ?? "No email"}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline">{review.status}</Badge>
+      {!pendingReviewsCount ? (
+        <EmptyState
+          title="No pending reviews"
+          description="No reviews are waiting for approval."
+        />
+      ) : null}
+
+      {reviews.length ? (
+        <div className="grid gap-3">
+          {reviews.map((review) => (
+            <Card key={review.id} className="border border-border bg-card">
+              <CardContent className="space-y-3 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-medium">
+                      {review.user?.name ??
+                        `${review.user?.firstName ?? ""} ${review.user?.lastName ?? ""}`.trim() ??
+                        "Traveler"}
+                    </p>
+                    <p className="text-xs text-body-muted">{review.user?.email ?? "No email"}</p>
+                  </div>
                   <Badge variant="outline">{review.rating}/5</Badge>
                 </div>
-              </div>
-              <p className="text-xs text-body-muted">
-                Tour: {review.tour.title} · Submitted {review.createdAt.toLocaleDateString()}
-              </p>
-              <p className="text-sm text-body-muted">{review.comment}</p>
-              <div className="flex flex-wrap gap-2">
-                <ModerationButton reviewId={review.id} status="APPROVED" label="Approve" />
-                <ModerationButton reviewId={review.id} status="REJECTED" label="Reject" />
-                <ModerationButton reviewId={review.id} status="HIDDEN" label="Hide" />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                <p className="text-xs text-body-muted">
+                  Tour: {review.tour.title} - Submitted {review.createdAt.toLocaleDateString()}
+                </p>
+                <p className="text-sm text-body-muted">{review.comment}</p>
+                <ReviewModerationActions reviewId={review.id} status={review.status} />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="No reviews yet"
+          description="No guest reviews have been submitted yet."
+        />
+      )}
     </section>
-  );
-}
-
-function ModerationButton({
-  reviewId,
-  status,
-  label,
-}: {
-  reviewId: string;
-  status: "APPROVED" | "REJECTED" | "HIDDEN";
-  label: string;
-}) {
-  return (
-    <form action={moderateReviewAction}>
-      <input type="hidden" name="reviewId" value={reviewId} />
-      <input type="hidden" name="status" value={status} />
-      <Button size="sm" variant="outline">
-        {label}
-      </Button>
-    </form>
   );
 }

@@ -1,26 +1,34 @@
 # Codex Rules
 
-## Execution Principles
+## Core Principles
 - Make the smallest safe change.
-- Do not rewrite unrelated pages/files.
-- Preserve existing architecture and approved visual identity docs.
-- Keep features scoped to the active phase.
-- Read relevant docs before implementation.
+- Preserve existing visual identity and approved design docs.
+- Do not rewrite unrelated functionality.
 
-## Security and Auth Rules
+## Auth and Roles
+- Never allow public role selection.
 - Never create `OWNER`, `DEVELOPER`, or `ADMIN` through public registration.
-- Never expose production owner credentials.
-- Never store plain verification codes.
+- Never expose role-switching UI.
 - Never store plain passwords.
-- Never expose secrets in code or docs.
+- Before production, restore email ownership verification.
 
-## Booking and Review Rules
+## Seed and Credentials Safety
+- Never seed production owner/admin credentials.
+- Do not auto-create elevated local accounts by default.
+- Use manual local DB role changes only for development testing.
+
+## OAuth Rollout
+- Add OAuth providers one at a time.
+- Start with Google in the next phase.
+- Add Facebook and X/Twitter only in later phases.
+
+## Booking and Review Safety
 - Never allow unauthenticated booking submission.
 - Never allow unauthenticated review submission.
 - Never show unapproved reviews publicly.
 
-## Product Scope Rules
-- Do not implement payments yet.
-- Do not implement real inventory/availability calendars yet.
-- Do not implement image uploads yet.
-- Use controlled structured fields for admin/developer content surfaces.
+## Mutation Feedback Rules
+- Every user-facing mutation must include visible pending state feedback.
+- Success feedback must be shown only after the server confirms the mutation.
+- Error feedback must be friendly and never expose raw technical/internal details.
+- Interaction polish must preserve the existing brand style and approved auth/role/business rules.

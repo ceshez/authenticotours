@@ -1,15 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
 
 import {
   updateProfileAction,
   type ProfileActionState,
 } from "@/app/account/actions";
-import { Button } from "@/components/ui/button";
+import { InlineActionFeedback } from "@/components/states/inline-action-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 const initialState: ProfileActionState = {};
 
@@ -24,35 +25,64 @@ export function ProfileForm({
 }) {
   const [state, formAction] = useActionState(updateProfileAction, initialState);
 
+  useEffect(() => {
+    if (state.success) {
+      toast.success("Profile updated successfully.");
+      return;
+    }
+
+    if (state.error) {
+      toast.error(state.error);
+    }
+  }, [state]);
+
   return (
     <form action={formAction} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="firstName">First name</Label>
-          <Input id="firstName" name="firstName" defaultValue={firstName} />
+          <Input
+            id="firstName"
+            name="firstName"
+            defaultValue={firstName}
+            aria-invalid={Boolean(state.fieldErrors?.firstName)}
+          />
+          {state.fieldErrors?.firstName ? (
+            <p className="text-xs text-destructive">{state.fieldErrors.firstName}</p>
+          ) : null}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="lastName">Last name</Label>
-          <Input id="lastName" name="lastName" defaultValue={lastName} />
+          <Input
+            id="lastName"
+            name="lastName"
+            defaultValue={lastName}
+            aria-invalid={Boolean(state.fieldErrors?.lastName)}
+          />
+          {state.fieldErrors?.lastName ? (
+            <p className="text-xs text-destructive">{state.fieldErrors.lastName}</p>
+          ) : null}
         </div>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="phone">Phone / WhatsApp</Label>
-        <Input id="phone" name="phone" defaultValue={phone ?? ""} />
+        <Input
+          id="phone"
+          name="phone"
+          defaultValue={phone ?? ""}
+          aria-invalid={Boolean(state.fieldErrors?.phone)}
+        />
+        {state.fieldErrors?.phone ? (
+          <p className="text-xs text-destructive">{state.fieldErrors.phone}</p>
+        ) : null}
       </div>
-      {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
-      {state.success ? <p className="text-sm text-primary">{state.success}</p> : null}
-      <SubmitButton />
+      {state.error ? <InlineActionFeedback tone="error" message={state.error} /> : null}
+      {state.success ? <InlineActionFeedback tone="success" message={state.success} /> : null}
+      <SubmitButton
+        idleLabel="Save profile"
+        pendingLabel="Saving changes..."
+        className="bg-primary hover:bg-primary/90"
+      />
     </form>
-  );
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={pending}>
-      {pending ? "Saving..." : "Save profile"}
-    </Button>
   );
 }

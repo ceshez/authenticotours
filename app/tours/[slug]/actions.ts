@@ -52,27 +52,32 @@ export async function submitBookingAction(
     return { error: "This tour could not be found." };
   }
 
-  await prisma.booking.create({
-    data: {
-      userId: user.id,
-      tourId: tour.id,
-      preferredDate: new Date(parsed.data.preferredDate),
-      guestCount: parsed.data.guestCount,
-      phone: parsed.data.phone,
-      message: parsed.data.message,
-      status: "PENDING",
-    },
-  });
+  try {
+    await prisma.booking.create({
+      data: {
+        userId: user.id,
+        tourId: tour.id,
+        preferredDate: new Date(parsed.data.preferredDate),
+        guestCount: parsed.data.guestCount,
+        phone: parsed.data.phone,
+        message: parsed.data.message,
+        status: "PENDING",
+      },
+    });
 
-  revalidatePath(`/tours/${parsed.data.tourSlug}`);
-  revalidatePath("/account/bookings");
-  revalidatePath("/admin");
-  revalidatePath("/admin/bookings");
+    revalidatePath(`/tours/${parsed.data.tourSlug}`);
+    revalidatePath("/account/bookings");
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
 
-  return {
-    success:
-      "Your booking request was submitted. We will contact you soon with the next steps.",
-  };
+    return {
+      success: "Your booking request has been sent.",
+    };
+  } catch {
+    return {
+      error: "We couldn't send your booking request. Please try again.",
+    };
+  }
 }
 
 export async function submitReviewAction(
@@ -109,21 +114,27 @@ export async function submitReviewAction(
     return { error: "This tour could not be found." };
   }
 
-  await prisma.review.create({
-    data: {
-      userId: user.id,
-      tourId: tour.id,
-      rating: parsed.data.rating,
-      comment: parsed.data.comment,
-      status: "PENDING",
-    },
-  });
+  try {
+    await prisma.review.create({
+      data: {
+        userId: user.id,
+        tourId: tour.id,
+        rating: parsed.data.rating,
+        comment: parsed.data.comment,
+        status: "PENDING",
+      },
+    });
 
-  revalidatePath(`/tours/${parsed.data.tourSlug}`);
-  revalidatePath("/admin");
-  revalidatePath("/admin/reviews");
+    revalidatePath(`/tours/${parsed.data.tourSlug}`);
+    revalidatePath("/admin");
+    revalidatePath("/admin/reviews");
 
-  return {
-    success: "Your review was submitted and will appear once it is approved.",
-  };
+    return {
+      success: "Your review was submitted for approval.",
+    };
+  } catch {
+    return {
+      error: "We couldn't submit your review. Please try again.",
+    };
+  }
 }

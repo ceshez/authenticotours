@@ -1,6 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import bcrypt from "bcryptjs";
-import { PrismaClient, Role, TourStatus } from "@prisma/client";
+import { PrismaClient, TourStatus } from "@prisma/client";
 
 import { categories, tours, reviews } from "../lib/mock-data";
 
@@ -109,86 +108,10 @@ async function seedApprovedReviews() {
   }
 }
 
-async function seedAccountFromEnv({
-  email,
-  password,
-  role,
-  firstName,
-  lastName,
-}: {
-  email?: string;
-  password?: string;
-  role: Role;
-  firstName: string;
-  lastName: string;
-}) {
-  if (!email || !password) {
-    return;
-  }
-
-  const normalizedEmail = email.trim().toLowerCase();
-  const passwordHash = await bcrypt.hash(password, 12);
-
-  await prisma.user.upsert({
-    where: { email: normalizedEmail },
-    update: {
-      firstName,
-      lastName,
-      name: `${firstName} ${lastName}`,
-      role,
-      passwordHash,
-      emailVerified: new Date(),
-      requiresEmailVerification: false,
-    },
-    create: {
-      email: normalizedEmail,
-      firstName,
-      lastName,
-      name: `${firstName} ${lastName}`,
-      role,
-      passwordHash,
-      emailVerified: new Date(),
-      requiresEmailVerification: false,
-    },
-  });
-}
-
-async function seedDevelopmentAccounts() {
-  await seedAccountFromEnv({
-    email: process.env.SEED_USER_EMAIL,
-    password: process.env.SEED_USER_PASSWORD,
-    role: Role.USER,
-    firstName: "Demo",
-    lastName: "User",
-  });
-  await seedAccountFromEnv({
-    email: process.env.SEED_OWNER_EMAIL,
-    password: process.env.SEED_OWNER_PASSWORD,
-    role: Role.OWNER,
-    firstName: "Demo",
-    lastName: "Owner",
-  });
-  await seedAccountFromEnv({
-    email: process.env.SEED_DEVELOPER_EMAIL,
-    password: process.env.SEED_DEVELOPER_PASSWORD,
-    role: Role.DEVELOPER,
-    firstName: "Demo",
-    lastName: "Developer",
-  });
-  await seedAccountFromEnv({
-    email: process.env.SEED_ADMIN_EMAIL,
-    password: process.env.SEED_ADMIN_PASSWORD,
-    role: Role.ADMIN,
-    firstName: "Demo",
-    lastName: "Admin",
-  });
-}
-
 async function main() {
   await seedSiteSettings();
   await seedTours();
   await seedApprovedReviews();
-  await seedDevelopmentAccounts();
 }
 
 main()

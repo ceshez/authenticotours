@@ -1,15 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef } from "react";
+import { toast } from "sonner";
 
 import {
   submitBookingAction,
   type TourInteractionState,
 } from "@/app/tours/[slug]/actions";
-import { Button } from "@/components/ui/button";
+import { InlineActionFeedback } from "@/components/states/inline-action-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 
 const initialState: TourInteractionState = {};
@@ -24,6 +25,19 @@ export function BookingRequestForm({
   canSubmit: boolean;
 }) {
   const [state, formAction] = useActionState(submitBookingAction, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.success) {
+      toast.success("Your booking request has been sent.");
+      formRef.current?.reset();
+      return;
+    }
+
+    if (state.error) {
+      toast.error("We couldn't send your booking request. Please try again.");
+    }
+  }, [state]);
 
   if (!isAuthenticated) {
     return (
@@ -42,7 +56,7 @@ export function BookingRequestForm({
   }
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form ref={formRef} action={formAction} className="space-y-3">
       <input type="hidden" name="tourSlug" value={tourSlug} />
       <div className="space-y-1.5">
         <Label htmlFor="preferredDate">Preferred date</Label>
@@ -60,19 +74,18 @@ export function BookingRequestForm({
         <Label htmlFor="message">Special request (optional)</Label>
         <Textarea id="message" name="message" rows={3} />
       </div>
-      {state.error ? <p className="text-xs text-destructive">{state.error}</p> : null}
-      {state.success ? <p className="text-xs text-primary">{state.success}</p> : null}
-      <SubmitButton />
+      {state.error ? <InlineActionFeedback tone="error" message={state.error} /> : null}
+      {state.success ? (
+        <InlineActionFeedback
+          tone="success"
+          message="We received your request. Its current status is Pending."
+        />
+      ) : null}
+      <SubmitButton
+        idleLabel="Send booking request"
+        pendingLabel="Sending request..."
+        className="w-full bg-primary hover:bg-primary/90"
+      />
     </form>
-  );
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={pending}>
-      {pending ? "Submitting..." : "Send booking request"}
-    </Button>
   );
 }

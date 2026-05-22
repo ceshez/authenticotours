@@ -78,6 +78,20 @@ export default async function AdminPage() {
           </div>
         </CardContent>
       </Card>
+
+      {!pendingBookings ? (
+        <EmptyState
+          title="No pending bookings"
+          description="No booking requests are waiting for review right now."
+        />
+      ) : null}
+
+      {!pendingReviews ? (
+        <EmptyState
+          title="No pending reviews"
+          description="No reviews are waiting for approval."
+        />
+      ) : null}
     </section>
   );
 }

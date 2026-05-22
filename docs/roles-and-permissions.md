@@ -6,38 +6,48 @@
 - `DEVELOPER`
 - `ADMIN`
 
+## Registration Rule
+- Public registration always creates `USER` only.
+- No public role picker is allowed.
+
 ## Permission Matrix
 
 ### USER
-- Access public website
-- Access own account pages
-- Manage own profile
-- Create booking requests
-- View own bookings
-- Submit reviews (moderation required)
+- Public site access
+- `/account/*` access
+- Own profile management
+- Create own bookings
+- Submit reviews (pending moderation)
 
 ### OWNER
-- Everything `USER` can do
-- Access `/admin`
-- View/manage all bookings
-- Moderate reviews
+- Everything USER can do
+- `/admin/*` access
+- Booking management
+- Review moderation
 
 ### DEVELOPER
-- Access `/developer`
-- Access technical/developer preview tools
-- Does not automatically receive owner booking/review management rights
+- `/developer/*` access
+- Technical/dev surfaces
+- No automatic booking/review admin rights unless also ADMIN
 
 ### ADMIN
-- Full access to admin + developer areas
-- Operational superuser for development and testing
+- Full `/admin/*` and `/developer/*` access
 
 ## Protected Route Rules
-- `/account/*`: authenticated users only
+- `/account/*`: authenticated only
 - `/admin/*`: `OWNER` or `ADMIN`
 - `/developer/*`: `DEVELOPER` or `ADMIN`
 
-These checks are enforced server-side, not only by hidden navigation links.
+Server-side checks are the source of truth.
 
-## Production Owner Assignment Rule
-- Public registration must **never** create `OWNER`, `DEVELOPER`, or `ADMIN`.
-- In production, `OWNER` is assigned intentionally through secure seed/setup or protected DB administration only.
+## Elevated Role Assignment Policy
+- No seeded elevated test credentials are created automatically.
+- Local testing approach:
+  1. Register a normal USER account.
+  2. Open Prisma Studio (`npx prisma studio`).
+  3. Temporarily edit role to `OWNER`, `DEVELOPER`, or `ADMIN`.
+- This is local/testing only and not exposed in-app.
+
+## Production Rule
+- OWNER assignment must be intentional and secure.
+- Never expose production owner/admin credentials.

@@ -1,8 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { Role } from "@prisma/client";
 
-import { startPendingRegistration } from "@/lib/registration";
+import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/security";
 import { registerSchema } from "@/lib/validations/auth";
 
 export type RegisterActionState = {
@@ -35,26 +37,38 @@ export async function registerAction(
     };
   }
 
-  const result = await startPendingRegistration(parsed.data);
-  if (!result.ok) {
-    if (result.reason === "EMAIL_ALREADY_REGISTERED") {
-      return {
-        formError: "This email is already registered. Please sign in instead.",
-      };
-    }
-
-    if (result.reason === "RESEND_COOLDOWN") {
-      const retryIn = result.retryAfterMs ? Math.ceil(result.retryAfterMs / 1000) : 60;
-      return {
-        formError: `Please wait ${retryIn} seconds before requesting another code.`,
-      };
-    }
-
+  const existingUser = await prisma.user.findUnique({
+    where: { email: parsed.data.email },
+    select: { id: true },
+  });
+  if (existingUser) {
     return {
-      formError:
-        "We could not send the verification code right now. Please try again in a moment.",
+      formError: "An account with this email already exists.",
     };
   }
 
-  redirect(`/auth/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
+  try {
+    const passwordHash = await hashPassword(parsed.data.password);
+
+    await prisma.user.create({
+      data: {
+        email: parsed.data.email,
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        name: `${parsed.data.firstName} ${parsed.data.lastName}`.trim(),
+        passwordHash,
+        role: Role.USER,
+        emailVerified: new Date(),
+        requiresEmailVerification: false,
+      },
+    });
+  } catch {
+    return {
+      formError: "We couldn't create your account. Please try again.",
+    };
+  }
+
+  redirect(
+    `/auth/login?registered=1&email=${encodeURIComponent(parsed.data.email)}`
+  );
 }

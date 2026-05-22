@@ -1,18 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
 
 import { registerAction, type RegisterActionState } from "@/app/auth/register/actions";
-import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/auth/password-input";
+import { InlineActionFeedback } from "@/components/states/inline-action-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 const initialState: RegisterActionState = {};
 
 export function RegisterForm({ defaultEmail }: { defaultEmail?: string }) {
   const [state, formAction] = useActionState(registerAction, initialState);
+
+  useEffect(() => {
+    if (!state.formError) {
+      return;
+    }
+
+    toast.error(state.formError);
+  }, [state]);
 
   return (
     <>
@@ -50,29 +60,35 @@ export function RegisterForm({ defaultEmail }: { defaultEmail?: string }) {
           error={state.fieldErrors?.email}
         />
 
-        <Field
+        <PasswordInput
           id="password"
           name="password"
           label="Password"
-          type="password"
           placeholder="Create a secure password"
+          autoComplete="new-password"
+          showAriaLabel="Show password"
+          hideAriaLabel="Hide password"
           error={state.fieldErrors?.password}
         />
 
-        <Field
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
           label="Confirm password"
-          type="password"
           placeholder="Repeat your password"
+          autoComplete="new-password"
+          showAriaLabel="Show password confirmation"
+          hideAriaLabel="Hide password confirmation"
           error={state.fieldErrors?.confirmPassword}
         />
 
-        {state.formError ? (
-          <p className="text-sm text-destructive">{state.formError}</p>
-        ) : null}
+        {state.formError ? <InlineActionFeedback tone="error" message={state.formError} /> : null}
 
-        <SubmitButton label="Create account" loadingLabel="Creating..." />
+        <SubmitButton
+          idleLabel="Create account"
+          pendingLabel="Creating account..."
+          className="w-full bg-primary hover:bg-primary/90"
+        />
       </form>
 
       <p className="mt-4 text-sm text-body-muted">
@@ -101,19 +117,5 @@ function Field({
       <Input id={id} name={name} aria-invalid={Boolean(error)} {...props} />
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
-  );
-}
-
-function SubmitButton({ label, loadingLabel }: { label: string; loadingLabel: string }) {
-  const { pending } = useFormStatus();
-
-  return (
-    <Button
-      type="submit"
-      className="w-full bg-primary hover:bg-primary/90"
-      disabled={pending}
-    >
-      {pending ? loadingLabel : label}
-    </Button>
   );
 }

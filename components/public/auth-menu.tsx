@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, UserCircle2 } from "lucide-react";
+import { useState } from "react";
+import { Loader2, LogOut, UserCircle2 } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,7 @@ export function AuthMenu({
   canAccessDeveloper,
 }: AuthMenuProps) {
   const initials = getInitials(name ?? email ?? "Traveler");
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   return (
     <DropdownMenu>
@@ -78,13 +81,32 @@ export function AuthMenu({
         ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
+          disabled={isSigningOut}
           onSelect={async (event) => {
             event.preventDefault();
-            await signOut({ callbackUrl: "/" });
+            if (isSigningOut) {
+              return;
+            }
+            try {
+              setIsSigningOut(true);
+              await signOut({ callbackUrl: "/" });
+            } catch {
+              setIsSigningOut(false);
+              toast.error("We couldn't sign you out. Please try again.");
+            }
           }}
         >
-          <LogOut className="size-4" />
-          Logout
+          {isSigningOut ? (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" />
+              Signing out...
+            </span>
+          ) : (
+            <>
+              <LogOut className="size-4" />
+              Logout
+            </>
+          )}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

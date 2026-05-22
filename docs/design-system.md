@@ -128,3 +128,27 @@ TourCard behavior:
 - Collapse asymmetric desktop sections into single-column mobile flows.
 - Keep touch targets at comfortable mobile sizes.
 - Avoid layout shifts from dynamic content by reserving media and card dimensions.
+
+## Toast Feedback Rules
+- Use a single global Sonner toaster mounted in `app/layout.tsx`.
+- Use `toast.success` only after server-confirmed mutation success.
+- Use `toast.error` for failed mutations with friendly user language.
+- Keep toast copy short, calm, and action-oriented.
+- Do not expose raw server/database/internal error details in toast content.
+
+## Pending Interaction Rules
+- Every mutation button must have idle and pending labels.
+- Pending buttons must disable repeat submission for the current action.
+- Pending state should include a spinner and a specific verb phrase (for example: `Saving changes...`).
+- Keep button width stable between idle/pending labels where practical to reduce layout shift.
+
+## Interactive State Rules
+- Buttons must support default, hover, active/pressed, focus-visible, disabled, and pending states.
+- Inputs/selects/textareas must show clear focus-visible styles and invalid states.
+- Disabled controls should remain readable while clearly non-interactive.
+- Keyboard focus indicators must remain visible and meet contrast expectations.
+
+## Feedback Tone
+- Success copy should confirm completion clearly and briefly.
+- Error copy should be helpful and retry-oriented.
+- Validation messages should stay inline near the relevant field when possible.

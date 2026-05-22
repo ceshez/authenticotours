@@ -1,0 +1,18 @@
+
+> authenticotours@0.1.0 dev
+> next dev -p 3030
+
+[32m✔[0m [33mConsole Ninja[0m extension is connected to [33mNext.js[0m, see [36mhttps://tinyurl.com/2vt8jxzw[0m
+   ▲ Next.js 15.5.18
+   - Local:        http://localhost:3030
+   - Network:      http://192.168.1.41:3030
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 1987ms
+ ○ Compiling /reviews ...
+ ✓ Compiled /reviews in 1982ms (1364 modules)
+prisma:query SELECT "public"."Review"."id", "public"."Review"."userId", "public"."Review"."tourId", "public"."Review"."rating", "public"."Review"."comment", "public"."Review"."status"::text, "public"."Review"."moderatedAt", "public"."Review"."moderatedById", "public"."Review"."createdAt", "public"."Review"."updatedAt" FROM "public"."Review" WHERE "public"."Review"."status" = CAST($1::text AS "public"."ReviewStatus") ORDER BY "public"."Review"."createdAt" DESC OFFSET $2
+prisma:query SELECT "public"."Tour"."id", "public"."Tour"."slug", "public"."Tour"."title" FROM "public"."Tour" WHERE "public"."Tour"."id" IN ($1,$2,$3,$4,$5) OFFSET $6
+prisma:query SELECT "public"."User"."id", "public"."User"."name", "public"."User"."firstName", "public"."User"."lastName", "public"."User"."email" FROM "public"."User" WHERE "public"."User"."id" IN ($1,$2,$3,$4,$5) OFFSET $6
+ GET /reviews 200 in 5735ms

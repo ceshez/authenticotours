@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  OWNER
+  DEVELOPER
+  ADMIN
+}
+
+enum TourStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+enum InclusionType {
+  INCLUDED
+  NOT_INCLUDED
+  RECOMMENDATION
+}
+
+model User {
+  id                        String     @id @default(cuid())
+  name                      String?
+  firstName                 String?
+  lastName                  String?
+  email                     String?    @unique
+  emailVerified             DateTime?
+  requiresEmailVerification Boolean    @default(false)
+  image                     String?
+  phone                     String?
+  passwordHash              String?
+  role                      Role       @default(USER)
+  accounts                  Account[]
+  sessions                  Session[]
+  bookings                  Booking[]
+  favorites                 Favorite[]
+  reviews                   Review[]
+  moderatedReviews          Review[]   @relation("ReviewModeratedBy")
+  createdAt                 DateTime   @default(now())
+  updatedAt                 DateTime   @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PendingRegistration {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  firstName     String
+  lastName      String
+  passwordHash  String
+  codeHash      String
+  codeExpiresAt DateTime
+  attempts      Int      @default(0)
+  lastSentAt    DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([codeExpiresAt])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  tours       Tour[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Tour {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  title          String
+  summary        String
+  description    String?
+  status         TourStatus      @default(DRAFT)
+  duration       String?
+  location       String?
+  priceCents     Int?
+  categoryId     String?
+  category       Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images         TourImage[]
+  itineraryItems ItineraryItem[]
+  inclusions     Inclusion[]
+  bookings       Booking[]
+  favorites      Favorite[]
+  reviews        Review[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model TourImage {
+  id        String   @id @default(cuid())
+  tourId    String
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tourId])
+}
+
+model ItineraryItem {
+  id          String   @id @default(cuid())
+  tourId      String
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  day         Int?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tourId])
+}
+
+model Inclusion {
+  id        String        @id @default(cuid())
+  tourId    String
+  tour      Tour          @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  type      InclusionType @default(INCLUDED)
+  label     String
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([tourId])
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  userId        String?
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tourId        String
+  tour          Tour          @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  guestCount    Int
+  phone         String?
+  message       String?
+  preferredDate DateTime?
+  status        BookingStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([tourId])
+  @@index([userId])
+  @@index([status])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tourId    String
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tourId])
+  @@index([tourId])
+}
+
+model Review {
+  id            String       @id @default(cuid())
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tourId        String
+  tour          Tour         @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  rating        Int
+  comment       String
+  status        ReviewStatus @default(PENDING)
+  moderatedAt   DateTime?
+  moderatedById String?
+  moderatedBy   User?        @relation("ReviewModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([tourId])
+  @@index([userId])
+  @@index([status])
+  @@index([moderatedById])
+}
+
+model SiteSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  label       String
+  value       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContentSection {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  page      String
+  title     String
+  body      String
+  sortOrder Int      @default(0)
+  isEnabled Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([page])
+}
